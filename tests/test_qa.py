@@ -111,3 +111,9 @@ def test_an_old_number_in_the_question_does_not_cause_a_refusal(qa, values):
     result = qa.answer(question)
     assert section_number(result) == "4.2"
     assert str(values["el_carry"]) in result["answer"]
+
+
+def test_filler_words_do_not_pick_a_look_alike_section(qa, values):
+    assert section_number(qa.answer("What is the notice period during probation?")) == "8.1"
+    result = qa.answer("Which day must everyone come to the office?")
+    assert section_number(result) == "5.1" and values["anchor"] in result["answer"]

@@ -13,7 +13,7 @@ get got gets getting give gives giving gave given take takes taking took taken m
 go goes going went know tell say said want wants wanted need start begin happen happens expected supposed
 any some all each every other more most only also just very really right still now until instead next
 please kindly hi hello hey thanks thank question quick ok okay ll ve re don doesn isn
-maximum max minimum amount percentage percent money quota entitlement rs inr rupee rupees come comes keep stay
+maximum max minimum amount percentage percent money quota entitlement rs inr rupee rupees keep stay during
 up under limit limits current currently read heard told says old older earlier previous previously circular
 company employee employees staff handbook policy policies rule rules allowed allow
 """.split())
