@@ -173,10 +173,26 @@ Appendix A (superseded) is left out of the index, so an old policy can't be quot
 
 ### How I used AI tools
 
-I used Claude Code (Anthropic's AI coding assistant) throughout. It read the brief and `generate.py` with me and
-suggested the plan (no-model BM25 pipeline). It wrote most of the first version of the code, tests and evaluation
-scripts. It also helped me draft RESEARCH.md and this README.
-I chose the approach (no model, quote only from the handbook), wrote the test questions with it, and ran every
-script myself. I also went through each file until I could explain it. All numbers in RESEARCH.md come from
-running the `eval/` scripts, not from the AI. Where its first ideas were wrong (for example, the "forget" rule above, or a claim about
-which sections embeddings confuse), the evaluation showed it and we changed them.
+I used Claude Code (Anthropic's AI coding assistant) as a pair programmer for this challenge.
+
+**What I decided**
+- I picked Level 4 after comparing the levels against the time I had.
+- I chose not to use an LLM. Answers are quoted straight from the handbook, so the assistant can't invent a number,
+  and there are no keys or API costs. Because a made-up answer costs points, I wanted it to say "Please ask HR"
+  whenever it isn't sure.
+- I set the rules for the work: follow the brief and this README exactly, keep the `assistant/` interface unchanged,
+  never commit the generated data or my email, and keep only code I can explain.
+
+**What Claude Code did**
+It read the brief and `generate.py` with me and suggested the BM25 + coverage-check design. It wrote most of the
+first version of the code, tests and evaluation scripts, and helped me draft RESEARCH.md and this README.
+
+**What I did with it**
+- I ran every script, test and evaluation on my own machine, and set up and pushed this repo.
+- I asked the assistant my own questions and brought back the ones it got wrong.
+- I asked for a full check against the brief and its "Before you submit" list. That led to fixes such as taking my
+  email out of the scripts (they now take `--me`).
+- I went through each file until I could explain how it works and why.
+- All numbers in RESEARCH.md come from running the `eval/` scripts, not from the AI. Where the first ideas were wrong,
+  the results showed it and we changed them. Examples: the "forget" rule above, a "follow-up question" rule that made
+  new questions worse, and a claim about which sections embeddings confuse.
