@@ -53,7 +53,7 @@ def check(item: dict, got: dict, values: dict) -> dict:
 def run(qa: HandbookQA, questions: list[dict], values: dict) -> list[dict]:
     results = []
     for item in questions:
-        got = qa.answer(item["question"])
+        got = qa.answer(item["question"].format(**values))  # a question may name an old value: {old_carry}
         results.append({**item, "got": got, **check(item, got, values)})
     return results
 
@@ -85,7 +85,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--me", required=True, help="the email you gave data/generate.py")
     parser.add_argument("--show-wrong", action="store_true")
-    parser.add_argument("--set", choices=["dev", "test", "extra"], help="only one part of the test set")
+    parser.add_argument("--set", choices=["dev", "test", "extra", "final"], help="only one part of the test set")
     args = parser.parse_args()
 
     generate = load_generator()

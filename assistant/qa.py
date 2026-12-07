@@ -111,31 +111,24 @@ class HandbookQA:
 
     def find(self, question: str) -> dict[int, list[int]]:
         """{section index: [indexes of the sentences to quote]} for each part of the question, first part first.
-
-        A later part is first checked against the section of the part before it, because "... and after how many
-        days do I need a certificate?" usually continues the same topic.
-        """
+        Two parts that point to the same section share it ("hotel limit and daily allowance for G1")."""
         found: dict[int, list[int]] = {}
-        previous = None
         for part in split_parts(question):
             query = query_terms(part)
-            section = self.section_for(part, query, previous)
+            section = self.section_for(part, query)
             if section is None:
                 continue
             units = found.setdefault(section, [])
             units += [u for u in self.best_units(self.sections[section], query, wants_value(part)) if u not in units]
-            previous = section
         return dict(list(found.items())[:MAX_SECTIONS])
 
-    def section_for(self, part: str, query: list[set[str]], previous: int | None) -> int | None:
+    def section_for(self, part: str, query: list[set[str]]) -> int | None:
         """The section that answers this part, or None when no section covers enough of it."""
         named = self.section_named_in(part)
         if named is not None:
             return named
         if not query:
             return None
-        if previous is not None and self.search.coverage(query, previous) >= MIN_COVERAGE:
-            return previous
         score, best = self.search.ranked(query)[0]
         if score <= 0 or self.search.coverage(query, best) < MIN_COVERAGE:
             return None

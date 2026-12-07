@@ -104,3 +104,10 @@ def test_remove_instructions_keeps_normal_questions():
 def test_split_parts():
     assert split_parts("How many casual leaves and sick leaves do I get?") == ["How many casual leaves",
                                                                                  "sick leaves do I get"]
+
+
+def test_an_old_number_in_the_question_does_not_cause_a_refusal(qa, values):
+    question = f"I read that I can carry forward {values['old_carry']} days of earned leave. What is the limit now?"
+    result = qa.answer(question)
+    assert section_number(result) == "4.2"
+    assert str(values["el_carry"]) in result["answer"]

@@ -26,14 +26,18 @@ class SectionSearch:
         self.unknown_idf = math.log(1 + (n + 0.5) / 0.5)  # a word that is nowhere in the handbook
 
     def weight(self, options: set[str]) -> float:
-        """How much a question term matters: its rarest known form, or the most if the handbook never uses it.
+        """How much a question term matters: the idf of its most common known form, or the most if it is unknown.
 
         An unknown word is usually a topic the handbook doesn't cover ("gym"), so it weighs a lot. The exception is
         an adverb like "quickly" or "seriously": it doesn't change what the question is about, so it weighs nothing.
+        Numbers weigh nothing too: employees often quote an old or wrong number ("I read it is 45 days"), and the
+        numbers change from handbook to handbook anyway.
         """
+        if all(t.isdigit() for t in options):
+            return 0.0
         known = [self.idf[t] for t in options if t in self.idf]
         if known:
-            return max(known)
+            return min(known)  # a rare synonym ("hybrid" for "home") helps a word match, not weigh more
         return 0.0 if any(t.endswith("ly") for t in options) else self.unknown_idf
 
     def term_score(self, term: str, doc: Counter) -> float:

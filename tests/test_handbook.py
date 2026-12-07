@@ -1,6 +1,6 @@
 """Tests for splitting the handbook into sections and units, and for the text helpers."""
 from assistant.handbook import parse_sections, split_units, table_row
-from assistant.text import query_terms, stem, words
+from assistant.text import query_terms, stem, synonyms_of, words
 
 SMALL_HANDBOOK = """# Handbook
 
@@ -60,7 +60,16 @@ def test_table_row_text():
 
 
 def test_list_items_lose_their_marker():
-    assert split_units("- Own car: ₹12 per km.\n1. Open the portal.") == ["Own car: ₹12 per km.", "Open the portal."]
+    units = split_units("- Own car: ₹12 per km.\n1. Open the portal.")
+    assert units == ["Own car: ₹12 per km.", "Open the portal."]
+
+
+def test_f_and_f_is_kept_as_one_word():
+    assert words("When is the F&F paid?") == ["when", "is", "the", "fnf", "paid"]
+
+
+def test_synonyms_are_found_for_other_word_forms():
+    assert stem("receipt") in synonyms_of("bills")
 
 
 def test_amounts_are_written_without_commas_or_rupee_sign():

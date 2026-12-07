@@ -124,7 +124,7 @@ python -m pytest                                    # 8 sample tests + my own te
 
 python -m assistant "How many earned leaves do I get?"   # one question
 python -m assistant                                      # ask questions one after another
-python eval/evaluate.py --me <your email>                # my 110-question test set, on 6 handbooks
+python eval/evaluate.py --me <your email>                # my 180-question test set, on 6 handbooks
 ```
 
 `eval/compare_retrieval.py` (the comparison in RESEARCH.md) also needs `pip install -r eval/requirements.txt`
@@ -135,7 +135,7 @@ python eval/evaluate.py --me <your email>                # my 110-question test 
 | File | What it does |
 | --- | --- |
 | `assistant/handbook.py` | Splits the Markdown into sections (`### 4.2 Earned leave`) and each section into sentences, list items and table rows. A table row is written with its column names, so it can be quoted on its own. |
-| `assistant/text.py` | Lower case, drop filler words, a small stemmer, and a synonym list ("wedding" -> marriage, "WFH" -> home). |
+| `assistant/text.py` | Lower case, drop filler words, a small stemmer, and a synonym list ("wedding" -> marriage, "WFH" -> home), looked up by word and by stem. |
 | `assistant/search.py` | BM25 over the sections (titles count 4x), plus a "coverage" score: how much of the question a section contains. |
 | `assistant/qa.py` | `answer()`: remove orders aimed at the assistant, split two-part questions, pick a section per part, refuse below 60% coverage, quote the best sentences. |
 | `eval/` | My test set (`questions.json`), the scoring script and the retrieval comparison. |
@@ -148,15 +148,21 @@ Appendix A (superseded) is left out of the index, so an old policy can't be quot
 - **Knowing when to say "Please ask HR".** BM25 always returns *some* section. I added a coverage check: words the
   handbook never uses ("gym") weigh the most, so they pull coverage down. Getting this right without refusing real
   paraphrases took the most time. Filler words like "quickly" or "expected" were refused at first, so adverbs and
-  filler words now weigh nothing.
+  filler words now weigh nothing. Numbers in the question weigh nothing too: "I read I can carry forward 45 days,
+  what is the limit now?" quotes an old number that isn't in the current section, and was refused at first.
 - **Tables.** "Hotel limit for G2" needs one row of a table. I write each row as "Grade: G2, ..., Hotel limit per
   night: ₹4,000." so it is searched and quoted like a sentence.
-- **Two-part questions.** I split them on "and" / "?" and answer each part. A follow-up part is first checked
-  against the section of the part before it.
+- **Two-part questions.** I split them on "and" / "?" and answer each part on its own. The reply quotes both
+  sections and gives the section of the first part. I also tried keeping a follow-up part in the previous part's
+  section; on new questions it did worse ("... and how many public holidays are there?" stayed in 10.2), so I
+  removed it.
 - **Tricks.** A first version deleted everything after "forget", which broke "I forgot to mark attendance". Orders
   now need a target ("forget the handbook", "ignore your rules"), and the whole sentence is removed.
 - **Testing on unseen numbers.** My expected facts are names of values in `generate.py`, so I could check the same
-  questions on 5 other generated handbooks, not just mine.
+  questions on 5 other generated handbooks, not just mine. Questions can name values too (`{old_carry}`), so I can
+  plant the *old* number from Appendix A in a question.
+- **Not fooling myself.** Each new batch of questions scored worse on its first run than my tuned ones (see
+  RESEARCH.md), so I kept writing new batches and report the first-run numbers.
 
 ### What I would improve with more time
 
@@ -167,11 +173,10 @@ Appendix A (superseded) is left out of the index, so an old policy can't be quot
 
 ### How I used AI tools
 
-<!-- Edit this so it matches exactly what you did. The brief says it must be honest. -->
 I used Claude Code (Anthropic's AI coding assistant) throughout. It read the brief and `generate.py` with me and
 suggested the plan (no-model BM25 pipeline). It wrote most of the first version of the code, tests and evaluation
 scripts. It also helped me draft RESEARCH.md and this README.
 I chose the approach (no model, quote only from the handbook), wrote the test questions with it, and ran every
-script myself. I also went through each file until I could explain it. All numbers in RESEARCH.md come from running `eval/`
-scripts, not from the AI. Where its first ideas were wrong (for example, the "forget" rule above, or a claim about
+script myself. I also went through each file until I could explain it. All numbers in RESEARCH.md come from
+running the `eval/` scripts, not from the AI. Where its first ideas were wrong (for example, the "forget" rule above, or a claim about
 which sections embeddings confuse), the evaluation showed it and we changed them.

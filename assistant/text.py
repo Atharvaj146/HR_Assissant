@@ -13,17 +13,21 @@ get got gets getting give gives giving gave given take takes taking took taken m
 go goes going went know tell say said want wants wanted need start begin happen happens expected supposed
 any some all each every other more most only also just very really right still now until instead next
 please kindly hi hello hey thanks thank question quick ok okay ll ve re don doesn isn
-maximum max minimum amount percentage percent money quota entitlement
+maximum max minimum amount percentage percent money quota entitlement rs inr rupee rupees come comes keep stay
+up under limit limits current currently read heard told says old older earlier previous previously circular
 company employee employees staff handbook policy policies rule rules allowed allow
 """.split())
 
 # Everyday words people use -> the words the handbook uses.
 SYNONYMS = {
     "vacation": ["earned"], "pto": ["earned"], "annual": ["earned", "year"], "privilege": ["earned"],
-    "yearly": ["year"], "stand": ["abbreviation"], "acronym": ["abbreviation"],
+    "yearly": ["year", "annual"], "age": ["aged"], "home": ["hybrid"],
+    "stand": ["abbreviation"], "acronym": ["abbreviation"],
     "wfh": ["home", "hybrid"], "remote": ["home"], "remotely": ["home"],
     "married": ["marriage"], "marry": ["marriage"], "wedding": ["marriage"],
-    "died": ["bereavement"], "death": ["bereavement"], "passed": ["bereavement"], "funeral": ["bereavement"],
+    "grandmother": ["grandparent"], "grandfather": ["grandparent"], "grandma": ["grandparent"],
+    "grandpa": ["grandparent"], "died": ["bereavement"], "death": ["bereavement"], "passed": ["bereavement"],
+    "funeral": ["bereavement"],
     "pregnant": ["maternity"], "pregnancy": ["maternity"], "baby": ["maternity", "paternity", "birth"],
     "father": ["paternity", "parents"], "dad": ["paternity", "parents"], "mother": ["maternity", "parents"],
     "mom": ["maternity", "parents"], "ill": ["sick", "illness"], "unwell": ["sick"], "fever": ["sick"],
@@ -33,17 +37,18 @@ SYNONYMS = {
     "broke": ["damage"], "broken": ["damage"], "break": ["damage"], "careless": ["carelessness"],
     "phone": ["mobile"], "cellphone": ["mobile"], "wifi": ["internet"], "broadband": ["internet"],
     "furniture": ["chair", "desk"], "hometown": ["city"], "back": ["repay"],
-    "stay": ["hotel"], "accommodation": ["hotel"], "lodging": ["hotel"],
+    "accommodation": ["hotel"], "lodging": ["hotel"], "normal": ["standard"], "weekday": ["day"],
     "abroad": ["international"], "overseas": ["international"], "foreign": ["international"],
-    "dollars": ["us"], "usd": ["us"], "fly": ["flight"], "plane": ["flight"],
+    "dollars": ["us"], "usd": ["us"], "diem": ["daily", "allowance"], "fly": ["flight"], "plane": ["flight"],
     "kilometre": ["km"], "kilometer": ["km"], "mileage": ["km"], "petrol": ["km", "vehicle"],
     "scooter": ["two", "wheeler"], "bike": ["two", "wheeler"], "motorcycle": ["two", "wheeler"],
     "reimbursement": ["claim", "reimbursed"], "reimburse": ["claim", "reimbursed"], "refund": ["claim"],
     "bill": ["receipt"], "dinner": ["meal"], "lunch": ["meal"], "food": ["meal"],
-    "certification": ["course"], "budget": ["pays"], "training": ["learning", "course"],
+    "certification": ["course"], "budget": ["pays"], "spend": ["pays", "cost"], "training": ["learning", "course"],
     "mediclaim": ["health", "insurance"], "medical": ["health"], "checkup": ["check"],
     "present": ["gift"], "presents": ["gift"], "value": ["worth"], "appraisal": ["performance", "review"],
-    "rating": ["performance"], "refer": ["referral"], "late": ["grace"], "comp": ["compensatory"],
+    "rating": ["performance"], "refer": ["referral"], "referring": ["refer", "referral"], "friend": ["refer"],
+    "mandatory": ["least"], "compulsory": ["mandatory", "least"], "late": ["grace"], "comp": ["compensatory"],
     "overtime": ["compensatory"], "sunday": ["weekly", "weekend"], "saturday": ["weekly", "weekend"],
     "fnf": ["settlement"], "relieving": ["settlement"], "badge": ["card"],
     "clothes": ["dress"], "wear": ["dress"], "jeans": ["dress"],
@@ -51,8 +56,9 @@ SYNONYMS = {
 
 
 def words(text: str) -> list[str]:
-    """Lower-case words and numbers. '₹1,50,000' becomes '150000' so amounts match however they are typed."""
-    text = re.sub(r"(?<=\d),(?=\d)", "", text.lower().replace("₹", " "))
+    """Lower-case words and numbers. '₹1,50,000' becomes '150000' so amounts match however they are typed,
+    and 'F&F' becomes 'fnf' so it isn't lost as two single letters."""
+    text = re.sub(r"(?<=\d),(?=\d)", "", text.lower().replace("₹", " ").replace("f&f", "fnf"))
     return [w for w in re.findall(r"[a-z0-9]+", text) if len(w) > 1 or w.isdigit()]
 
 
@@ -74,6 +80,9 @@ def stem(word: str) -> str:
     return word[:-1] if word.endswith("e") and len(word) > 3 else word
 
 
+SYNONYMS_BY_STEM = {stem(word): others for word, others in SYNONYMS.items()}
+
+
 def is_stopword(word: str) -> bool:
     return word in STOPWORDS or stem(word) in STOPWORDS
 
@@ -83,13 +92,19 @@ def terms(text: str) -> list[str]:
     return [stem(w) for w in words(text) if not is_stopword(w)]
 
 
+def synonyms_of(word: str) -> set[str]:
+    """Stems of the handbook words that mean the same. Looked up by stem too, so "bills" finds "bill"."""
+    found = SYNONYMS.get(word) or SYNONYMS_BY_STEM.get(stem(word), [])
+    return {stem(other) for other in found}
+
+
 def query_terms(text: str) -> list[set[str]]:
     """The search terms of a question. Each term is a set: the word itself plus its synonyms."""
     found = []
     for word in words(text):
         if is_stopword(word):
             continue
-        options = {stem(word)} | {stem(other) for other in SYNONYMS.get(word, [])}
+        options = {stem(word)} | synonyms_of(word)
         if options not in found:
             found.append(options)
     return found
