@@ -1,0 +1,2 @@
+# Only for eval/compare_retrieval.py (the embeddings comparison in RESEARCH.md). Not needed to run the assistant.
+sentence-transformers
